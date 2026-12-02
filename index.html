@@ -805,6 +805,7 @@ table.w td:last-child,table.w th:last-child{text-align:right;font-family:var(--f
 .stormbox input{accent-color:var(--accent);margin:0}
 .stormbox label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:1px}
 .nc-hatch{fill:url(#nc-hatch);fill-opacity:1;stroke:#1e2c30;stroke-width:1.4}
+.toolsbtn{display:none}
 
 footer.credits{border-top:1px solid var(--rule);padding-block:28px 40px;font-size:13px;color:var(--muted)}
 footer.credits .inner{max-width:900px;display:flex;flex-direction:column;gap:6px}
@@ -812,17 +813,32 @@ footer.credits p{margin:0}
 
 @media (max-width:899px){
   .story{grid-template-columns:100%}
-  .mapcol{order:-1;height:46vh;height:46svh;border-left:0;border-bottom:1px solid var(--rule);z-index:5}
+  .mapcol{order:-1;height:58vh;height:58svh;border-left:0;border-bottom:1px solid var(--rule);z-index:5}
   .text{padding-block:0 30vh}
   .step{min-height:auto;padding-block:30px;margin-left:0;padding-left:14px}
   .step.short{min-height:auto}
-  .legend{bottom:22px;font-size:12px;padding:8px 10px;max-width:calc(100% - 24px)}
+  /* Phone layout: the map gets most of the panel. The legend collapses to its title (tap to open),
+     and search, HU10 and rivers sit behind one "Search & options" button. */
+  .leaflet-control-zoom{display:none}
+  .legend{left:10px;bottom:10px;font-size:12px;padding:7px 10px;max-width:calc(100% - 20px);cursor:pointer;gap:5px}
+  .legend .t{font-size:13px;display:flex;align-items:center;gap:6px}
+  .legend .t::after{content:'';width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin-left:auto;opacity:.6}
+  .legend.open .t::after{transform:rotate(45deg)}
+  .legend:not(.open)>*:not(.t){display:none}
+  .legend.open{max-height:calc(100% - 70px);overflow:auto;z-index:560}
   .legend .rows{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px}
-  .layers{top:10px;right:10px}
-  .search{top:56px;right:10px;width:calc(100% - 70px)}
-  .hu10toggle{top:104px;right:10px;font-size:12.5px;padding:6px 9px}
-  .rivbox{top:146px;right:10px;font-size:12.5px;padding:5px 8px}
-  .stormbox{top:188px;right:10px;padding:4px 6px}
+  .legend .bar{min-width:0}
+  .layers{top:10px;right:10px;left:auto;width:calc(100% - 180px)}
+  .layers select{width:100%;max-width:100%;text-overflow:ellipsis}
+  .toolsbtn{display:flex;align-items:center;gap:6px;top:10px;left:10px;padding:7px 10px;font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;border:0}
+  .toolsbtn::after{content:'';width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-top:-3px;opacity:.6}
+  .mapcol.tools-open .toolsbtn::after{transform:rotate(-135deg);margin-top:3px}
+  .mapcol:not(.tools-open) .search,.mapcol:not(.tools-open) .hu10toggle,.mapcol:not(.tools-open) .rivbox{display:none}
+  .search{top:54px;left:10px;right:10px;width:auto}
+  .hu10toggle{top:102px;left:10px;right:auto;font-size:12.5px;padding:6px 9px}
+  .rivbox{top:142px;left:10px;right:auto;font-size:12.5px;padding:5px 8px;flex-wrap:wrap;max-width:calc(100% - 20px)}
+  .stormbox{top:auto;bottom:40px;right:10px;padding:4px 6px}
+  .loading{bottom:auto;top:54px;right:10px}
   .stormbox legend{display:none}
   .hero{min-height:56vh}
 }
@@ -1050,6 +1066,7 @@ footer.credits p{margin:0}
   <div class="mapcol" aria-label="Map of Puerto Rico">
     <div id="map"></div>
     <div class="mapcard layers"><label class="sr" for="layer-select" hidden>Map layer</label><select id="layer-select" aria-label="Map layer"></select></div>
+    <button type="button" class="mapcard toolsbtn" id="tools-btn" aria-expanded="false">Search &amp; options</button>
     <div class="mapcard search" role="search">
       <input id="river-q" type="search" placeholder="Search rivers and quebradas" autocomplete="off" aria-label="Search rivers and quebradas" aria-controls="river-results">
       <ul id="river-results" role="listbox" hidden></ul>
@@ -1171,7 +1188,8 @@ popupPad(); addEventListener('resize',popupPad);
 L.control.scale({imperial:false,position:'bottomright'}).addTo(map);
 ['base','img','lu','vec','top'].forEach((p,i)=>map.createPane(p).style.zIndex=300+i*20);
 map.getPane('top').style.zIndex=640;
-const fitIsland = ()=>map.fitBounds(ISLAND,{padding:[8,8]});
+const phone = matchMedia('(max-width: 899px)');
+const fitIsland = ()=>map.fitBounds(ISLAND, phone.matches ? {paddingTopLeft:[8,52],paddingBottomRight:[8,44]} : {padding:[8,8]});
 fitIsland();
 requestAnimationFrame(()=>{map.invalidateSize();fitIsland();});
 new ResizeObserver(()=>map.invalidateSize()).observe(document.getElementById('map'));
@@ -1569,6 +1587,17 @@ idle(()=>{
   ['dem.webp','flowdir.png','flowacc.webp','slope.webp','imperv_overview.png','lu_overview.png','rain10.webp','cn.webp','imperv22.webp','q10.webp'].forEach(u=>{ const i=new Image(); i.decoding='async'; i.src=u; });
   cached('hu10',()=>getTopo('hu10.json',true)); cached('nwm',()=>getTopo('nwm.json',true)); cached('rios',()=>getTopo('rios.json',true)); cached('nc',()=>getTopo('noncontrib.json',true));
 });
+
+// Phones: "Search & options" shows or hides search, HU10 and rivers; tapping the legend title opens or closes it
+(()=>{ const col=document.querySelector('.mapcol'), btn=document.getElementById('tools-btn');
+  btn.addEventListener('click',()=>{ const open=col.classList.toggle('tools-open'); btn.setAttribute('aria-expanded',open); });
+  const lg=document.getElementById('legend');
+  const setup=()=>{ if(phone.matches){ lg.setAttribute('role','button'); lg.tabIndex=0; lg.setAttribute('aria-expanded',lg.classList.contains('open')); } else { lg.removeAttribute('role'); lg.removeAttribute('tabindex'); lg.removeAttribute('aria-expanded'); } };
+  const toggle=()=>{ if(!phone.matches) return; lg.setAttribute('aria-expanded', lg.classList.toggle('open')); };
+  lg.addEventListener('click',toggle);
+  lg.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggle(); } });
+  phone.addEventListener('change',()=>{ setup(); map.invalidateSize(); fitIsland(); }); setup();
+})();
 </script>
 
 </body>
