@@ -811,12 +811,27 @@ footer.credits{border-top:1px solid var(--rule);padding-block:28px 40px;font-siz
 footer.credits .inner{max-width:900px;display:flex;flex-direction:column;gap:6px}
 footer.credits p{margin:0}
 
-@media (max-width:899px){
+/* Phones held upright (and narrow tablets): map pinned on top, text scrolling below */
+@media (max-width:899px) and (orientation:portrait), (max-width:899px) and (min-height:501px){
   .story{grid-template-columns:100%}
   .mapcol{order:-1;height:58vh;height:58svh;border-left:0;border-bottom:1px solid var(--rule);z-index:5}
   .text{padding-block:0 30vh}
   .step{min-height:auto;padding-block:30px;margin-left:0;padding-left:14px}
   .step.short{min-height:auto}
+  .hero{min-height:56vh}
+}
+/* Phones held sideways: text on the left, map on the right at full screen height */
+@media (orientation:landscape) and (max-height:500px){
+  .story{grid-template-columns:minmax(250px,38%) 1fr}
+  .mapcol{height:100vh;height:100svh}
+  .text{padding-block:0 50vh}
+  .step{min-height:85vh;padding-block:18px;gap:10px}
+  .step.short{min-height:60vh}
+  .step h2{font-size:22px}
+  .hero{min-height:100vh;min-height:100svh}
+}
+/* Any phone: compact map controls */
+@media (max-width:899px), (orientation:landscape) and (max-height:500px){
   /* Phone layout: the map gets most of the panel. The legend collapses to its title (tap to open),
      and search, HU10 and rivers sit behind one "Search & options" button. */
   .leaflet-control-zoom{display:none}
@@ -840,7 +855,6 @@ footer.credits p{margin:0}
   .stormbox{top:auto;bottom:40px;right:10px;padding:4px 6px}
   .loading{bottom:auto;top:54px;right:10px}
   .stormbox legend{display:none}
-  .hero{min-height:56vh}
 }
 @media (prefers-reduced-motion:reduce){.step{transition:none}}
 </style>
@@ -1188,7 +1202,7 @@ popupPad(); addEventListener('resize',popupPad);
 L.control.scale({imperial:false,position:'bottomright'}).addTo(map);
 ['base','img','lu','vec','top'].forEach((p,i)=>map.createPane(p).style.zIndex=300+i*20);
 map.getPane('top').style.zIndex=640;
-const phone = matchMedia('(max-width: 899px)');
+const phone = matchMedia('(max-width: 899px), (orientation: landscape) and (max-height: 500px)');
 const fitIsland = ()=>map.fitBounds(ISLAND, phone.matches ? {paddingTopLeft:[8,52],paddingBottomRight:[8,44]} : {padding:[8,8]});
 fitIsland();
 requestAnimationFrame(()=>{map.invalidateSize();fitIsland();});
@@ -1564,7 +1578,7 @@ sel.addEventListener('change',()=>{ map.closePopup(); show(sel.value); });
 
 // Scroll-driven steps
 const steps=[...document.querySelectorAll('.step')];
-const narrow = matchMedia('(max-width: 899px)');
+const narrow = matchMedia('(max-width: 899px) and (orientation: portrait), (max-width: 899px) and (min-height: 501px)');
 let activeStep=null, ticking=false;
 function pickStep(){
   ticking=false;
@@ -1596,7 +1610,9 @@ idle(()=>{
   const toggle=()=>{ if(!phone.matches) return; lg.setAttribute('aria-expanded', lg.classList.toggle('open')); };
   lg.addEventListener('click',toggle);
   lg.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggle(); } });
-  phone.addEventListener('change',()=>{ setup(); map.invalidateSize(); fitIsland(); }); setup();
+  const refit=()=>{ setup(); map.invalidateSize(); fitIsland(); };
+  phone.addEventListener('change',refit);
+  matchMedia('(orientation: landscape)').addEventListener('change',()=>setTimeout(refit,250)); setup();
 })();
 </script>
 
